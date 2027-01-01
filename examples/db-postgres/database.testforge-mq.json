@@ -1,0 +1,65 @@
+{
+  "broker": {
+    "type": "redis"
+  },
+  "database": {
+    "provider": "postgres",
+    "reset": "test",
+    "schema": [
+      "create table orders(id int primary key, sku varchar(20) not null)"
+    ],
+    "seed": [
+      "insert into orders(id, sku) values (1, 'seeded')"
+    ]
+  },
+  "tests": [
+    {
+      "name": "postgres: the schema and seed data are applied",
+      "queues": [
+        "tf-db-{{runId}}"
+      ],
+      "publish": {
+        "routingKey": "tf-db-{{runId}}",
+        "body": "a"
+      },
+      "expect": {
+        "queue": "tf-db-{{runId}}",
+        "timeoutMs": 10000,
+        "database": [
+          {
+            "query": "select count(*) from orders",
+            "scalarEquals": 1
+          },
+          {
+            "query": "select sku from orders where id = 1",
+            "scalarEquals": "seeded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "postgres: the database is reset between tests",
+      "queues": [
+        "tf-db-{{runId}}"
+      ],
+      "publish": {
+        "routingKey": "tf-db-{{runId}}",
+        "body": "b"
+      },
+      "expect": {
+        "queue": "tf-db-{{runId}}",
+        "timeoutMs": 10000,
+        "database": [
+          {
+            "query": "select count(*) from orders",
+            "scalarEquals": 1
+          },
+          {
+            "query": "select sku from orders where id = 1",
+            "scalarEquals": "seeded"
+          }
+        ]
+      }
+    }
+  ]
+}

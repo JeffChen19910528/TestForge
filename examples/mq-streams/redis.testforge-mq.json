@@ -1,0 +1,47 @@
+{
+  "broker": {
+    "type": "redis",
+    "url": "redis://127.0.0.1:6379"
+  },
+  "tests": [
+    {
+      "name": "redis: a message arrives with its payload and headers",
+      "queues": [
+        "tf-orders-{{runId}}"
+      ],
+      "publish": {
+        "routingKey": "tf-orders-{{runId}}",
+        "body": {
+          "orderId": 42
+        },
+        "headers": {
+          "source": "example"
+        }
+      },
+      "expect": {
+        "queue": "tf-orders-{{runId}}",
+        "timeoutMs": 15000,
+        "json": [
+          {
+            "path": "$.orderId",
+            "value": 42
+          }
+        ],
+        "headers": {
+          "source": "example"
+        }
+      }
+    },
+    {
+      "name": "redis: nothing arrives on an untouched queue",
+      "queues": [
+        "tf-quiet-{{runId}}"
+      ],
+      "expect": {
+        "queue": "tf-quiet-{{runId}}",
+        "none": true,
+        "timeoutMs": 1000
+      }
+    }
+  ]
+}

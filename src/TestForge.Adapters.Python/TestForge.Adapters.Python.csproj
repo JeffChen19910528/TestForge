@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../TestForge.Adapters.Abstractions/TestForge.Adapters.Abstractions.csproj" />
+  </ItemGroup>
+  <ItemGroup><EmbeddedResource Include="scripts/*.py" /></ItemGroup>
+</Project>

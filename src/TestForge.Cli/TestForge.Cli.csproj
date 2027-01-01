@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../TestForge.Api/TestForge.Api.csproj" />
+  </ItemGroup>
+  <PropertyGroup><OutputType>Exe</OutputType><AssemblyName>testforge</AssemblyName></PropertyGroup>
+</Project>

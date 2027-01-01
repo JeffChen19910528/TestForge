@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../TestForge.Adapters.Abstractions/TestForge.Adapters.Abstractions.csproj" />
+    <ProjectReference Include="../TestForge.Simulation/TestForge.Simulation.csproj" />
+    <PackageReference Include="Microsoft.Playwright" Version="1.*" />
+  </ItemGroup>
+
+</Project>

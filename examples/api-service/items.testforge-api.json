@@ -1,0 +1,15 @@
+{
+  "baseUrl": "http://127.0.0.1:8765",
+  "service": { "command": "python", "args": ["server.py", "8765"], "readyUrl": "http://127.0.0.1:8765/health" },
+  "tests": [
+    { "name": "login returns a token", "method": "POST", "url": "/login", "body": { "user": "demo" },
+      "expect": { "status": 200, "json": [{ "path": "$.token", "op": "exists" }] }, "extract": { "token": "$.token" } },
+    { "name": "unknown user is rejected", "method": "POST", "url": "/login", "body": { "user": "nobody" }, "expect": { "status": 401 } },
+    { "name": "creating without token is rejected", "method": "POST", "url": "/items", "body": { "name": "x" }, "expect": { "status": 401 } },
+    { "name": "empty name is rejected", "method": "POST", "url": "/items", "headers": { "Authorization": "Bearer {{token}}" }, "body": {}, "expect": { "status": 400 } },
+    { "name": "item is stored in the database", "category": "integration", "method": "POST", "url": "/items", "headers": { "Authorization": "Bearer {{token}}" }, "body": { "name": "lamp" },
+      "expect": { "status": 201, "schema": { "type": "object", "required": ["id", "name"], "properties": { "id": { "type": "integer" }, "name": { "type": "string" } } } }, "extract": { "id": "$.id" } },
+    { "name": "stored item can be read back", "category": "integration", "method": "GET", "url": "/items/{{id}}",
+      "expect": { "status": 200, "headers": { "content-type": "json" }, "json": [{ "path": "$.name", "value": "lamp" }], "maxMs": 5000 } }
+  ]
+}

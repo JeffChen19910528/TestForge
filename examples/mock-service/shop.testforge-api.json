@@ -1,0 +1,38 @@
+{
+  "baseUrl": "http://127.0.0.1:8767",
+  "service": { "command": "python", "args": ["server.py", "8767"], "readyUrl": "http://127.0.0.1:8767/health" },
+  "mocks": [
+    {
+      "name": "pricing", "env": "PRICING_URL",
+      "routes": [
+        { "path": "/price/lamp", "body": { "price": 30 } },
+        { "path": "/price/flaky", "status": 503, "times": 2 },
+        { "path": "/price/flaky", "body": { "price": 7 } },
+        { "path": "/price/slow", "fault": "hang" },
+        { "path": "/price/broken", "fault": "reset" },
+        { "path": "/price/missing", "status": 404 }
+      ]
+    },
+    { "name": "inventory", "env": "INVENTORY_URL", "offline": true }
+  ],
+  "database": {
+    "env": "DATABASE_PATH", "reset": "test",
+    "schema": ["create table orders(id integer primary key, sku text not null)"],
+    "seed": ["insert into orders(sku) values ('seeded')"]
+  },
+  "tests": [
+    { "name": "quote uses the dependency's price", "url": "/quote/lamp",
+      "expect": { "status": 200, "json": [{ "path": "$.price", "value": 30 }], "mockCalls": [{ "mock": "pricing", "path": "/price/lamp" }] } },
+    { "name": "server errors are retried until success", "url": "/quote/flaky",
+      "expect": { "status": 200, "json": [{ "path": "$.price", "value": 7 }], "mockCalls": [{ "mock": "pricing", "path": "/price/flaky", "count": 3 }] } },
+    { "name": "client errors are not retried", "url": "/quote/missing",
+      "expect": { "status": 502, "mockCalls": [{ "mock": "pricing", "path": "/price/missing", "count": 1 }] } },
+    { "name": "a slow dependency times out", "url": "/quote/slow", "expect": { "status": 504 } },
+    { "name": "a dropped connection is reported", "url": "/quote/broken", "expect": { "status": 502 } },
+    { "name": "an unreachable dependency is reported", "url": "/stock", "expect": { "status": 503 } },
+    { "name": "an order is written to the database", "category": "integration", "method": "POST", "url": "/orders", "body": { "sku": "lamp" },
+      "expect": { "status": 201, "database": [{ "query": "select count(*) from orders", "scalarEquals": 2 }] } },
+    { "name": "each test starts from the seeded data", "category": "integration", "method": "POST", "url": "/orders", "body": { "sku": "desk" },
+      "expect": { "status": 201, "database": [{ "query": "select count(*) from orders", "scalarEquals": 2 }] } }
+  ]
+}

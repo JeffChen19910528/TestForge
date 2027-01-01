@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../TestForge.Domain/TestForge.Domain.csproj" />
+    <ProjectReference Include="../TestForge.Adapters.Abstractions/TestForge.Adapters.Abstractions.csproj" />
+    <ProjectReference Include="../TestForge.Discovery/TestForge.Discovery.csproj" />
+    <ProjectReference Include="../TestForge.Analysis/TestForge.Analysis.csproj" />
+    <ProjectReference Include="../TestForge.Reporting/TestForge.Reporting.csproj" />
+    <ProjectReference Include="../TestForge.Execution/TestForge.Execution.csproj" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.*" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.*" />
+  </ItemGroup>
+
+</Project>

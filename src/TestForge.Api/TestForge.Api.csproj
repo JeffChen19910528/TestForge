@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../TestForge.Pipelines/TestForge.Pipelines.csproj" />
+    <ProjectReference Include="../TestForge.Application/TestForge.Application.csproj" />
+    <ProjectReference Include="../TestForge.Infrastructure/TestForge.Infrastructure.csproj" />
+    <ProjectReference Include="../TestForge.Adapters.DotNet/TestForge.Adapters.DotNet.csproj" />
+    <ProjectReference Include="../TestForge.Adapters.Python/TestForge.Adapters.Python.csproj" />
+    <ProjectReference Include="../TestForge.Adapters.JavaScript/TestForge.Adapters.JavaScript.csproj" />
+    <ProjectReference Include="../TestForge.Adapters.Api/TestForge.Adapters.Api.csproj" />
+    <ProjectReference Include="../TestForge.Adapters.Messaging/TestForge.Adapters.Messaging.csproj" />
+    <ProjectReference Include="../TestForge.Adapters.Playwright/TestForge.Adapters.Playwright.csproj" />
+  </ItemGroup>
+  <ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /></ItemGroup>
+</Project>

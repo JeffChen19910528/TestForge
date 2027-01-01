@@ -1,0 +1,27 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TestForge.Adapters.Abstractions/TestForge.Adapters.Abstractions.csproj" />
+    <Project Path="src/TestForge.Adapters.Api/TestForge.Adapters.Api.csproj" />
+    <Project Path="src/TestForge.Adapters.DotNet/TestForge.Adapters.DotNet.csproj" />
+    <Project Path="src/TestForge.Adapters.JavaScript/TestForge.Adapters.JavaScript.csproj" />
+    <Project Path="src/TestForge.Adapters.Messaging/TestForge.Adapters.Messaging.csproj" />
+    <Project Path="src/TestForge.Adapters.Playwright/TestForge.Adapters.Playwright.csproj" />
+    <Project Path="src/TestForge.Adapters.Python/TestForge.Adapters.Python.csproj" />
+    <Project Path="src/TestForge.Analysis/TestForge.Analysis.csproj" />
+    <Project Path="src/TestForge.Api/TestForge.Api.csproj" />
+    <Project Path="src/TestForge.Application/TestForge.Application.csproj" />
+    <Project Path="src/TestForge.Pipelines/TestForge.Pipelines.csproj" />
+    <Project Path="src/TestForge.Cli/TestForge.Cli.csproj" />
+    <Project Path="src/TestForge.Discovery/TestForge.Discovery.csproj" />
+    <Project Path="src/TestForge.Domain/TestForge.Domain.csproj" />
+    <Project Path="src/TestForge.Execution/TestForge.Execution.csproj" />
+    <Project Path="src/TestForge.Infrastructure/TestForge.Infrastructure.csproj" />
+    <Project Path="src/TestForge.Reporting/TestForge.Reporting.csproj" />
+    <Project Path="src/TestForge.Simulation/TestForge.Simulation.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TestForge.ContractTests/TestForge.ContractTests.csproj" />
+    <Project Path="tests/TestForge.IntegrationTests/TestForge.IntegrationTests.csproj" />
+    <Project Path="tests/TestForge.UnitTests/TestForge.UnitTests.csproj" />
+  </Folder>
+</Solution>

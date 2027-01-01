@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../TestForge.Domain/TestForge.Domain.csproj" />
+    <ProjectReference Include="../TestForge.Adapters.Abstractions/TestForge.Adapters.Abstractions.csproj" />
+    <PackageReference Include="YamlDotNet" Version="*" />
+  </ItemGroup>
+
+</Project>

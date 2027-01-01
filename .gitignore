@@ -1,0 +1,24 @@
+bin/
+obj/
+node_modules/
+dist/
+artifacts/
+tools/
+__pycache__/
+.pytest_cache/
+coverage/
+playwright-report/
+TestResults/
+*.db
+.claude_recovery/
+*.pfx
+*.p12
+*.key
+*.cer
+
+# Development-only files, kept locally
+/skill.md
+/CLAUDE.md
+/docs/DEVLOG.md
+/docs/test-results/
+/docs/sample-reports/

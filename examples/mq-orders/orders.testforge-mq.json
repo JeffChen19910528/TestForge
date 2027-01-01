@@ -1,0 +1,25 @@
+{
+  "broker": { "type": "rabbitmq", "url": "amqp://guest:guest@127.0.0.1:5672/" },
+  "tests": [
+    {
+      "name": "order is delivered with its payload and headers",
+      "queues": ["tf-orders-{{runId}}"],
+      "publish": { "routingKey": "tf-orders-{{runId}}", "body": { "orderId": 42, "total": 9.5 }, "headers": { "source": "example" } },
+      "expect": { "queue": "tf-orders-{{runId}}", "json": [{ "path": "$.orderId", "value": 42 }], "headers": { "source": "example" } }
+    },
+    {
+      "name": "topic binding routes matching keys",
+      "queues": ["tf-eu-{{runId}}"],
+      "bindings": [{ "queue": "tf-eu-{{runId}}", "exchange": "amq.topic", "routingKey": "{{runId}}.eu.*" }],
+      "publish": { "exchange": "amq.topic", "routingKey": "{{runId}}.eu.created", "body": "created in eu" },
+      "expect": { "queue": "tf-eu-{{runId}}", "bodyContains": ["eu"] }
+    },
+    {
+      "name": "topic binding ignores other regions",
+      "queues": ["tf-eu-only-{{runId}}"],
+      "bindings": [{ "queue": "tf-eu-only-{{runId}}", "exchange": "amq.topic", "routingKey": "{{runId}}.eu.*" }],
+      "publish": { "exchange": "amq.topic", "routingKey": "{{runId}}.us.created", "body": "created in us" },
+      "expect": { "queue": "tf-eu-only-{{runId}}", "none": true, "timeoutMs": 500 }
+    }
+  ]
+}

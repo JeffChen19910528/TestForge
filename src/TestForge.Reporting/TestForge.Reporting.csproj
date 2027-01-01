@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../TestForge.Domain/TestForge.Domain.csproj" />
+    <ProjectReference Include="../TestForge.Analysis/TestForge.Analysis.csproj" />
+  </ItemGroup>
+
+</Project>

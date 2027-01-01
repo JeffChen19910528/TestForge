@@ -1,0 +1,14 @@
+{
+  "browser": "chromium",
+  "viewportWidth": 1024,
+  "viewportHeight": 700,
+  "failOnConsoleError": false,
+  "service": { "command": "python", "args": ["server.py", "8766"], "readyUrl": "http://127.0.0.1:8766/health" },
+  "steps": [
+    { "action": "goto", "url": "http://127.0.0.1:8766/" },
+    { "action": "fill", "selector": "#name", "value": "desk" },
+    { "action": "click", "selector": "text=Add" },
+    { "action": "expectText", "selector": "#list", "value": "desk" },
+    { "action": "screenshot" }
+  ]
+}
