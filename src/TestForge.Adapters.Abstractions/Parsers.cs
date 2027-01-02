@@ -44,9 +44,10 @@ public static class CoverageParsers
                 if (m.Descendants("line").Any(l => (long)l.Attribute("hits")! > 0)) acc.MethodsCovered++;
             }
         }
+        var byFile = classes.ToLookup(c => c.Key.File);
         return files.Select(f => f.Value.ToCoverage(f.Key) with
         {
-            Classes = !withClasses ? null : classes.Where(c => c.Key.File == f.Key && c.Value.Count > 0)
+            Classes = !withClasses ? null : byFile[f.Key].Where(c => c.Value.Count > 0)
                 .Select(c => new Domain.ClassCoverage(c.Key.Name, c.Value.Count(l => l.Value > 0), c.Value.Count)).OrderBy(c => c.Name).ToList()
         }).ToList();
     }

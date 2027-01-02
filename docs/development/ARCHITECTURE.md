@@ -18,9 +18,9 @@ TestForge.Cli (testforge.exe) ───────────┘        │
 | Discovery | Read-only project scan |
 | Analysis | Regression, quality gate, flakiness, failure grouping (all deterministic) |
 | Reporting | HTML, JSON, JUnit XML, CSV |
-| Application | Project and execution services, queue, secret masking, storage interfaces |
+| Application | Use cases (`Services`), read models (`Queries`), the execution steps (`Execution`), queue, secret masking, storage interfaces |
 | Infrastructure | EF Core/SQLite, migrations, secret protection, backup |
-| Api | HTTP endpoints, security middleware, composition root |
+| Api | HTTP routing (one file per area in `Endpoints`), security middleware, composition root |
 | Cli | Command line; also hosts the server, so there is one executable |
 
 ## An execution
@@ -30,7 +30,21 @@ TestForge.Cli (testforge.exe) ───────────┘        │
 3. Run targets (sequentially unless configured), each with its own output directory. Then retry failures.
 4. Persist items and attempts, mask secrets, merge coverage, compare with the baseline, evaluate the gate.
 
+`ExecutionService` only orchestrates. The steps are in `Application/Execution`: `RunPlanner` (2), `TargetRunner` (3),
+`CoverageMerger`, `ResultRecorder` and `Baselines` (4).
+
 A per-project lock file serializes runs across the server and CLI. A crash leaves a run "Running"; the next start marks it Faulted.
+
+## Where code goes
+
+- An endpoint or a CLI command only translates input and output. Rules belong in a service, reading in a query class
+  of `Application/Queries` or `Pipelines/PipelineQueries`; both front ends use the same ones.
+- Filter, sort and limit in the database, and select only the columns a read model needs: result rows carry
+  captured output and stack traces and are large.
+- A new pipeline job type is an `IJobHandler` in `Pipelines/Jobs`; a new deployment target is an `IDeploymentTarget`
+  in `Pipelines/Deployment`. Register it in `Api/Composition.cs`. A job type also goes into `PipelineParser.JobTypes`
+  (`Pipelines/Definition.cs`), a target into the form of the dashboard's `DeploymentsPage.tsx`.
+- The two live logs of the dashboard share `frontend/src/hooks/useLogTail.ts`.
 
 ## Decisions
 
@@ -52,7 +66,7 @@ A per-project lock file serializes runs across the server and CLI. A crash leave
 ## Pipelines (1.1.0)
 
 `TestForge.Pipelines` orchestrates CI/CD above the test engine: `PipelineParser` (definition and graph),
-`PipelineService` (save, queue, cancel, recover), `PipelineQueue` → `PipelineRunner` → `JobRunner`, `ArtifactStore`,
-`DeploymentService`, `TriggerService` and `GitHooks`. A `test` job calls `ExecutionService`; the test engine knows
+`PipelineService` (save, queue, cancel, recover), `PipelineQueue` → `PipelineRunner` → `JobRunner` (dispatches to `Jobs`), `ArtifactStore`,
+`DeploymentService` (uses the targets in `Deployment`), `TriggerService` and `GitHooks`. A `test` job calls `ExecutionService`; the test engine knows
 nothing about pipelines. `TestForge.Api/Auth.cs` holds local authentication. The dashboard's translations are in
 `frontend/src/i18n` (keys are the English text).

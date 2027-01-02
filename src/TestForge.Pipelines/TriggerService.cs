@@ -134,6 +134,13 @@ public class TriggerService(IStoreFactory stores, ProjectService projects, Pipel
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())));
     }
 
+    /// <summary>What the triggers of a pipeline last saw; null until they were first looked at.</summary>
+    public PipelineTriggerState? State(Guid pipelineId)
+    {
+        using var store = stores.Open();
+        return store.Query<PipelineTriggerState>().FirstOrDefault(s => s.Id == pipelineId);
+    }
+
     /// <summary>The secret a local webhook call must present; created on first use.</summary>
     public string WebhookSecret(Guid pipelineId, bool rotate = false)
     {

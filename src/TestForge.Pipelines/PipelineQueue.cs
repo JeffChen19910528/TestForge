@@ -24,8 +24,8 @@ public class PipelineQueue(IStoreFactory stores, PipelineRunner runner, TriggerS
                 int limit;
                 using (var store = stores.Open())
                 {
-                    limit = Math.Clamp(store.Query<AppSettings>().FirstOrDefault()?.MaxParallelPipelines ?? 2, 1, 16);
-                    queued = store.Query<PipelineExecution>().Where(e => e.State == PipelineState.Queued).ToList().OrderBy(e => e.QueuedAt).ToList();
+                    limit = Math.Clamp(store.Settings().MaxParallelPipelines, 1, 16);
+                    queued = store.Query<PipelineExecution>().Where(e => e.State == PipelineState.Queued).OrderBy(e => e.QueuedAt).ToList();
                 }
                 foreach (var execution in queued)
                 {

@@ -1,10 +1,11 @@
 import { DownloadOutlined, StopOutlined } from '@ant-design/icons'
 import { Alert, Button, Card, Descriptions, Space, Switch, Table, Typography } from 'antd'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Loadable, Output, Page, StatusTag, useAction } from '../components/common'
 import { finished, type BuildArtifact, type JobRun, type PipelineRun } from '../features/pipelines/model'
 import { useApi } from '../hooks/useApi'
+import { useLogTail } from '../hooks/useLogTail'
 import { api } from '../services/api'
 import { bytes, duration, when } from '../services/format'
 import { download } from '../services/session'
@@ -13,33 +14,13 @@ import { t } from '../i18n'
 interface Detail { execution: PipelineRun; pipeline: string; project: string; jobs: JobRun[]; artifacts: BuildArtifact[] }
 
 function JobLog({ job }: { job: JobRun }) {
-  const [text, setText] = useState('')
   const state = useRef(job.state)
   state.current = job.state
-  useEffect(() => {
-    let cancelled = false
-    let offset: number | undefined
-    let timer: number | undefined
-    setText('')
-    const load = async () => {
-      const done = finished(state.current)
-      try {
-        const chunk = await api.get<{ offset: number; text: string }>(`/jobs/${job.id}/log${offset === undefined ? '' : `?offset=${offset}`}`)
-        if (cancelled) return
-        offset = chunk.offset
-        if (chunk.text) setText((t) => (t + chunk.text).slice(-400_000))
-        // Keep reading while the job runs, and once more after it ends to pick up its last lines.
-        if (!done || chunk.text) timer = window.setTimeout(load, 700)
-      } catch {
-        if (!cancelled) timer = window.setTimeout(load, 2000)
-      }
-    }
-    void load()
-    return () => {
-      cancelled = true
-      window.clearTimeout(timer)
-    }
-  }, [job.id])
+  const text = useLogTail(`/jobs/${job.id}/log`, job.id, 400_000, () => {
+    const done = finished(state.current)
+    // Keep reading while the job runs, and once more after it ends to pick up its last lines.
+    return (chunk) => (!chunk ? 2000 : !done || chunk.text ? 700 : null)
+  })
   return <Output text={text || t('No output.')} height={420} />
 }
 

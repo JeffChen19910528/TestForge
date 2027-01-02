@@ -46,12 +46,23 @@ public static class SourceFiles
     }
 
     public static string Relative(string root, string path) => Path.GetRelativePath(root, path).Replace('\\', '/');
+}
 
-    public static int LineOf(string text, int index)
+/// <summary>Line numbers of positions in one text. The text is read once, however many positions are asked for.</summary>
+public sealed class LineIndex
+{
+    private readonly List<int> _breaks = [];
+
+    public LineIndex(string text)
     {
-        var line = 1;
-        for (var i = 0; i < index && i < text.Length; i++) if (text[i] == '\n') line++;
-        return line;
+        for (var i = text.IndexOf('\n'); i >= 0; i = text.IndexOf('\n', i + 1)) _breaks.Add(i);
+    }
+
+    /// <summary>The 1-based line of the character at <paramref name="index"/>.</summary>
+    public int LineOf(int index)
+    {
+        var found = _breaks.BinarySearch(index);
+        return (found < 0 ? ~found : found) + 1;
     }
 }
 

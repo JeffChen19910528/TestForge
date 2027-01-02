@@ -17,7 +17,7 @@ public class ProjectService(IStoreFactory stores, IEnumerable<ITestAdapter> adap
         Guid id;
         using (var store = stores.Open())
         {
-            var existing = store.Query<Project>().ToList().FirstOrDefault(p => string.Equals(p.RootPath, root, Paths.Comparison));
+            var existing = store.Query<Project>().Select(p => new { p.Id, p.RootPath }).ToList().FirstOrDefault(p => string.Equals(p.RootPath, root, Paths.Comparison));
             if (existing is not null) id = existing.Id;
             else
             {
@@ -33,7 +33,7 @@ public class ProjectService(IStoreFactory stores, IEnumerable<ITestAdapter> adap
     public Project Get(Guid id)
     {
         using var store = stores.Open();
-        return store.Query<Project>().FirstOrDefault(p => p.Id == id) ?? throw new KeyNotFoundException("Project not found.");
+        return store.Require<Project>(p => p.Id == id, "Project not found.");
     }
 
     /// <summary>Finds a project by id, name or path.</summary>
@@ -58,7 +58,7 @@ public class ProjectService(IStoreFactory stores, IEnumerable<ITestAdapter> adap
         lock (Gate)
         {
             using var store = stores.Open();
-            var project = store.Query<Project>().FirstOrDefault(p => p.Id == id) ?? throw new KeyNotFoundException("Project not found.");
+            var project = store.Require<Project>(p => p.Id == id, "Project not found.");
             var scan = ProjectScanner.Scan(project.RootPath);
             if (store.Query<ApiSuite>().Any(s => s.ProjectId == id) && !scan.Targets.Any(t => t.Framework == "api"))
                 scan.Targets.Add(new TestTarget { Framework = "api", Command = "HTTP requests" });
@@ -99,7 +99,8 @@ public class ProjectService(IStoreFactory stores, IEnumerable<ITestAdapter> adap
             // Tests that vanished from source leave the inventory; their execution history stays.
             foreach (var stale in existing.Where(t => !seen.Contains(t.Id) && t.CategoryReason != "runtime" && !failedTargets.Contains((t.Framework, t.Target))))
                 store.Remove(stale);
-            foreach (var stale in existing.Where(t => t.CategoryReason == "runtime" && !scan.Targets.Any(x => x.Framework == t.Framework && x.Path == t.Target)))
+            var targets = scan.Targets.Select(x => (x.Framework, x.Path)).ToHashSet();
+            foreach (var stale in existing.Where(t => t.CategoryReason == "runtime" && !targets.Contains((t.Framework, t.Target))))
                 store.Remove(stale);
             project.Scan = scan;
             project.LastScannedAt = DateTimeOffset.UtcNow;
@@ -110,15 +111,18 @@ public class ProjectService(IStoreFactory stores, IEnumerable<ITestAdapter> adap
 
     public static IReadOnlyList<(string Name, string Json)> Definitions(IStore store, Guid projectId, string framework) => framework switch
     {
-        "api" => store.Query<ApiSuite>().Where(s => s.ProjectId == projectId).ToList().Select(s => (s.Name, s.Definition)).ToList(),
-        "workflow" => store.Query<Workflow>().Where(s => s.ProjectId == projectId).ToList().Select(s => (s.Name, s.Definition)).ToList(),
+        "api" => Stored<ApiSuite>(store, projectId),
+        "workflow" => Stored<Workflow>(store, projectId),
         _ => []
     };
+
+    private static List<(string Name, string Json)> Stored<T>(IStore store, Guid projectId) where T : class, IDefinition =>
+        store.Query<T>().Where(d => d.ProjectId == projectId).ToList().Select(d => (d.Name, d.Definition)).ToList();
 
     public void Update(Guid id, string? name, bool? trusted, ProjectSettings? settings)
     {
         using var store = stores.Open();
-        var project = store.Query<Project>().FirstOrDefault(p => p.Id == id) ?? throw new KeyNotFoundException("Project not found.");
+        var project = store.Require<Project>(p => p.Id == id, "Project not found.");
         if (!string.IsNullOrWhiteSpace(name)) project.Name = name.Trim();
         if (trusted is { } t) project.Trusted = t;
         if (settings is not null)
@@ -136,20 +140,16 @@ public class ProjectService(IStoreFactory stores, IEnumerable<ITestAdapter> adap
     {
         using var projectLock = paths.TryLock(id) ?? throw new InvalidOperationException("The project is running; cancel the execution first.");
         using var store = stores.Open();
-        var project = store.Query<Project>().FirstOrDefault(p => p.Id == id) ?? throw new KeyNotFoundException("Project not found.");
-        var executions = store.Query<TestExecution>().Where(e => e.ProjectId == id).ToList();
-        var ids = executions.Select(e => e.Id).ToList();
-        foreach (var item in store.Query<TestExecutionItem>().Where(i => ids.Contains(i.ExecutionId)).ToList()) store.Remove(item);
-        foreach (var c in store.Query<CoverageResult>().Where(i => ids.Contains(i.ExecutionId)).ToList()) store.Remove(c);
-        foreach (var a in store.Query<ExecutionArtifact>().Where(i => ids.Contains(i.ExecutionId)).ToList()) store.Remove(a);
-        foreach (var t in store.Query<TestCase>().Where(t => t.ProjectId == id).ToList()) store.Remove(t);
-        foreach (var s in store.Query<ApiSuite>().Where(t => t.ProjectId == id).ToList()) store.Remove(s);
-        foreach (var w in store.Query<Workflow>().Where(t => t.ProjectId == id).ToList()) store.Remove(w);
-        foreach (var e in executions)
+        var project = store.Require<Project>(p => p.Id == id, "Project not found.");
+        var executions = store.Query<TestExecution>().Where(e => e.ProjectId == id).Select(e => e.Id).ToList();
+        store.RemoveExecutions(executions);
+        store.RemoveAll<TestCase>(t => t.ProjectId == id);
+        store.RemoveAll<ApiSuite>(s => s.ProjectId == id);
+        store.RemoveAll<Workflow>(w => w.ProjectId == id);
+        foreach (var execution in executions)
         {
-            store.Remove(e);
-            if (Directory.Exists(paths.Execution(e.Id))) Directory.Delete(paths.Execution(e.Id), true);
-            File.Delete(paths.Log(e.Id));
+            if (Directory.Exists(paths.Execution(execution))) Directory.Delete(paths.Execution(execution), true);
+            File.Delete(paths.Log(execution));
         }
         store.Remove(project);
         store.Save();

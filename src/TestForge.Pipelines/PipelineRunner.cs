@@ -62,7 +62,7 @@ public class PipelineRunner(IStoreFactory stores, ProjectService projects, JobRu
     private PipelineExecution Load(Guid id)
     {
         using var store = stores.Open();
-        return store.Query<PipelineExecution>().FirstOrDefault(e => e.Id == id) ?? throw new KeyNotFoundException("Execution not found.");
+        return store.Require<PipelineExecution>(e => e.Id == id, "Execution not found.");
     }
 
     private void Update(Guid id, Action<PipelineExecution> change)
@@ -118,21 +118,20 @@ public class PipelineRunner(IStoreFactory stores, ProjectService projects, JobRu
         List<JobExecution> records;
         using (var store = stores.Open())
         {
-            app = store.Query<AppSettings>().FirstOrDefault() ?? new AppSettings();
+            app = store.Settings();
             if (definition.Profile is not null)
                 profile = store.Query<EnvironmentProfile>().FirstOrDefault(p => p.Name == definition.Profile)
                     ?? throw new InvalidOperationException($"The environment profile '{definition.Profile}' does not exist.");
             records = store.Query<JobExecution>().Where(j => j.ExecutionId == execution.Id).OrderBy(j => j.Order).ToList();
         }
         DiskErrors.RequireFreeSpace(paths.Root, app.MinFreeSpaceMb);
-        var secrets = profile?.Secrets.ToDictionary(s => s.Key, s => protector.Unprotect(s.Value)) ?? [];
-        var masker = new SecretMasker(secrets.Values);
+        var values = ProfileValues.From(profile, protector);
+        var masker = values.Masker();
 
         await PrepareWorkspace(project, execution, definition, workspace, ct);
         Update(execution.Id, e => { e.State = PipelineState.Running; e.Commit = execution.Commit; e.Branch = execution.Branch; });
 
-        var variables = new Dictionary<string, string>(profile?.Variables ?? []);
-        foreach (var s in secrets) variables[s.Key] = s.Value;
+        var variables = values.Combined();
         variables["TESTFORGE_PIPELINE"] = definition.Name;
         variables["TESTFORGE_BUILD_NUMBER"] = execution.Number.ToString();
         variables["TESTFORGE_VERSION"] = execution.Version;

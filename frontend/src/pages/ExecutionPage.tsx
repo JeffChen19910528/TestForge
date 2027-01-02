@@ -1,11 +1,12 @@
 import { DownloadOutlined, StopOutlined } from '@ant-design/icons'
 import { Alert, Button, Card, Descriptions, Progress, Space, Table, Tabs } from 'antd'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Loadable, Output, Page, Stats, StatusTag, useAction } from '../components/common'
 import { CoverageTable } from '../features/CoverageTable'
 import { RegressionView } from '../features/RegressionView'
 import { useApi } from '../hooks/useApi'
+import { useLogTail } from '../hooks/useLogTail'
 import { api } from '../services/api'
 import { download } from '../services/session'
 import { duration, percent, when } from '../services/format'
@@ -101,28 +102,9 @@ function Results({ items }: { items: ExecutionItem[] }) {
 }
 
 function LiveLog({ id, live }: { id: string; live: boolean }) {
-  const [text, setText] = useState('')
-  const offset = useRef<number>(undefined)
   const box = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    let cancelled = false
-    let timer: number | undefined
-    offset.current = undefined
-    setText('')
-    const poll = async () => {
-      try {
-        const chunk = await api.get<{ offset: number; text: string }>(`/executions/${id}/log${offset.current === undefined ? '' : `?offset=${offset.current}`}`)
-        if (cancelled) return
-        offset.current = chunk.offset
-        if (chunk.text) setText((t) => (t + chunk.text).slice(-500_000))
-      } catch {
-        // The next poll retries; the page itself reports a server that is gone.
-      }
-      if (live && !cancelled) timer = window.setTimeout(poll, 1000)
-    }
-    void poll()
-    return () => { cancelled = true; window.clearTimeout(timer) }
-  }, [id, live])
+  // A failed poll is simply retried; the page itself reports a server that is gone.
+  const text = useLogTail(`/executions/${id}/log`, live, 500_000, () => () => (live ? 1000 : null))
   useEffect(() => {
     const pre = box.current?.firstElementChild
     if (pre && live) pre.scrollTop = pre.scrollHeight

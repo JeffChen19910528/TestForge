@@ -29,14 +29,14 @@ public class ExecutionQueue(ExecutionService executions, IStoreFactory stores)
         var waiting = new List<Guid>();
         var active = new List<Task>();
         Task<bool>? arrival = null;
-        Task? cancellation = null;
         try
         {
             while (!stopping.IsCancellationRequested)
             {
                 while (_channel.Reader.TryRead(out var id)) waiting.Add(id);
                 active.RemoveAll(t => t.IsCompleted);
-                var limit = Limit();
+                // An idle queue reads nothing from the database.
+                var limit = waiting.Count > 0 ? Limit() : 0;
                 // A cancelled entry must not wait for a slot: recording the cancellation costs nothing.
                 foreach (var id in waiting.ToList())
                 {
@@ -46,8 +46,10 @@ public class ExecutionQueue(ExecutionService executions, IStoreFactory stores)
                     active.Add(Task.Run(() => Run(id, source.Token), CancellationToken.None));
                 }
                 arrival = arrival is null || arrival.IsCompleted ? _channel.Reader.WaitToReadAsync(stopping).AsTask() : arrival;
-                cancellation = Task.Delay(250, stopping);
-                await Task.WhenAny(active.Append(arrival).Append(cancellation));
+                // Only a waiting entry needs polling, for a free slot or its cancellation.
+                var wake = active.Append(arrival);
+                if (waiting.Count > 0) wake = wake.Append(Task.Delay(250, stopping));
+                await Task.WhenAny(wake);
                 stopping.ThrowIfCancellationRequested();
             }
         }
@@ -72,7 +74,7 @@ public class ExecutionQueue(ExecutionService executions, IStoreFactory stores)
         try
         {
             using var store = stores.Open();
-            return Math.Clamp(store.Query<AppSettings>().FirstOrDefault()?.MaxParallelExecutions ?? 2, 1, 16);
+            return Math.Clamp(store.Settings().MaxParallelExecutions, 1, 16);
         }
         catch (Exception e) when (e is System.Data.Common.DbException or IOException) { return 1; }
     }

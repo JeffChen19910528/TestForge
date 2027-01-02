@@ -208,7 +208,16 @@ public class EnvironmentProfile
     public Dictionary<string, string> Secrets { get; set; } = [];
 }
 
-public class ApiSuite
+/// <summary>A named test definition stored with a project rather than in its source tree.</summary>
+public interface IDefinition
+{
+    Guid Id { get; set; }
+    Guid ProjectId { get; set; }
+    string Name { get; set; }
+    string Definition { get; set; }
+}
+
+public class ApiSuite : IDefinition
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid ProjectId { get; set; }
@@ -216,7 +225,7 @@ public class ApiSuite
     public string Definition { get; set; } = "{}";
 }
 
-public class Workflow
+public class Workflow : IDefinition
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid ProjectId { get; set; }

@@ -28,6 +28,7 @@ public static partial class JavaScriptScanner
 
     public static IEnumerable<DiscoveredTest> Scan(string source, string targetRelative, string projectRelative, bool e2e)
     {
+        var lines = new LineIndex(source);
         var depth = 0;
         var blocks = new List<(string Title, int Depth)>();
         string? pending = null;
@@ -54,7 +55,7 @@ public static partial class JavaScriptScanner
                     : Classifier.Classify(Regex.Matches(string.Join(' ', chain.Append(title)), @"@(\w+)").Select(x => x.Groups[1].Value),
                         projectRelative, "", Regex.IsMatch(projectRelative, @"\.[jt]sx$") ? TestCategory.Component : TestCategory.Unit);
                 yield return new DiscoveredTest($"{targetRelative}::{string.Join(" > ", chain.Append(title))}", title, suite, category, reason,
-                    projectRelative, SourceFiles.LineOf(source, m.Index));
+                    projectRelative, lines.LineOf(m.Index));
             }
         }
     }

@@ -14,7 +14,7 @@ public class PipelineService(IStoreFactory stores, ProjectService projects, AppP
     public Pipeline Get(Guid id)
     {
         using var store = stores.Open();
-        return store.Query<Pipeline>().FirstOrDefault(p => p.Id == id) ?? throw new KeyNotFoundException("Pipeline not found.");
+        return store.Require<Pipeline>(p => p.Id == id, "Pipeline not found.");
     }
 
     public Pipeline Find(string reference)
@@ -30,7 +30,7 @@ public class PipelineService(IStoreFactory stores, ProjectService projects, AppP
         projects.Get(projectId);
         var definition = PipelineParser.Parse(yaml);
         using var store = stores.Open();
-        var pipeline = id is null ? new Pipeline { ProjectId = projectId } : store.Query<Pipeline>().FirstOrDefault(p => p.Id == id) ?? throw new KeyNotFoundException("Pipeline not found.");
+        var pipeline = id is null ? new Pipeline { ProjectId = projectId } : store.Require<Pipeline>(p => p.Id == id, "Pipeline not found.");
         if (store.Query<Pipeline>().Where(p => p.ProjectId == pipeline.ProjectId && p.Id != pipeline.Id).ToList()
             .Any(p => p.Name.Equals(definition.Name, StringComparison.OrdinalIgnoreCase)))
             throw new ArgumentException("This project already has a pipeline with that name.");
@@ -44,7 +44,7 @@ public class PipelineService(IStoreFactory stores, ProjectService projects, AppP
     public void SetEnabled(Guid id, bool enabled)
     {
         using var store = stores.Open();
-        var pipeline = store.Query<Pipeline>().FirstOrDefault(p => p.Id == id) ?? throw new KeyNotFoundException("Pipeline not found.");
+        var pipeline = store.Require<Pipeline>(p => p.Id == id, "Pipeline not found.");
         pipeline.Enabled = enabled;
         store.Save();
     }
@@ -131,7 +131,7 @@ public class PipelineService(IStoreFactory stores, ProjectService projects, AppP
     public bool Cancel(Guid executionId)
     {
         using var store = stores.Open();
-        var execution = store.Query<PipelineExecution>().FirstOrDefault(e => e.Id == executionId) ?? throw new KeyNotFoundException("Execution not found.");
+        var execution = store.Require<PipelineExecution>(e => e.Id == executionId, "Execution not found.");
         if (IsFinished(execution.State)) return false;
         execution.CancelRequested = true;
         using (var free = paths.TryLock(executionId))
@@ -141,6 +141,16 @@ public class PipelineService(IStoreFactory stores, ProjectService projects, AppP
             }
         store.Save();
         return true;
+    }
+
+    /// <summary>A pinned run is never removed by cleanup.</summary>
+    public PipelineExecution Pin(Guid executionId, bool pinned)
+    {
+        using var store = stores.Open();
+        var execution = store.Require<PipelineExecution>(e => e.Id == executionId, "Execution not found.");
+        execution.Pinned = pinned;
+        store.Save();
+        return execution;
     }
 
     /// <summary>Runs that were executing when TestForge stopped are marked Interrupted, never successful.</summary>

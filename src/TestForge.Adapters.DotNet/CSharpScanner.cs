@@ -19,6 +19,7 @@ public static partial class CSharpScanner
     {
         // Same-length masking keeps offsets, so attribute text can be read back from the original.
         var masked = Noise().Replace(source, m => m.Value.StartsWith('/') ? new string(' ', m.Length) : "\"" + new string('_', Math.Max(0, m.Length - 2)) + "\"");
+        var lines = new LineIndex(source);
         var depth = 0;
         var types = new List<(string Name, int Depth, List<string> Tags)>();
         var spaces = new List<(string Name, int Depth)>();
@@ -50,7 +51,7 @@ public static partial class CSharpScanner
                     if (space.Length > 0) suite = space + "." + suite;
                     var name = m.Groups["mname"].Value;
                     var (category, reason) = Classifier.Classify(Tags(attributes).Concat(types.AsEnumerable().Reverse().SelectMany(t => t.Tags)), relativePath, suite, Domain.TestCategory.Unit);
-                    yield return new DiscoveredTest($"{suite}.{name}", name, suite, category, reason, relativePath, SourceFiles.LineOf(source, m.Index));
+                    yield return new DiscoveredTest($"{suite}.{name}", name, suite, category, reason, relativePath, lines.LineOf(m.Index));
                 }
                 attributes.Clear();
             }

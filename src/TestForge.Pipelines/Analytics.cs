@@ -17,7 +17,9 @@ public class AnalyticsService(IStoreFactory stores)
         var since = (now ?? DateTimeOffset.UtcNow).AddDays(-Math.Clamp(days, 1, 365));
         using var store = stores.Open();
         var pipelines = store.Query<Pipeline>().ToList();
-        var runs = store.Query<PipelineExecution>().Where(e => e.QueuedAt >= since).ToList().Where(e => pipelineId is null || e.PipelineId == pipelineId).ToList();
+        var query = store.Query<PipelineExecution>().Where(e => e.QueuedAt >= since);
+        if (pipelineId is { } only) query = query.Where(e => e.PipelineId == only);
+        var runs = query.ToList();
         var ids = runs.Select(r => r.Id).ToList();
         var jobs = store.Query<JobExecution>().Where(j => ids.Contains(j.ExecutionId)).ToList();
         var passed = runs.Count(r => r.State == PipelineState.Passed);
@@ -33,8 +35,9 @@ public class AnalyticsService(IStoreFactory stores)
             Spent(g, ["dotnet", "python", "node", "command"]), Spent(g, ["test"]))).ToList();
 
         var owner = runs.ToDictionary(r => r.Id, r => r.PipelineId);
+        var names = pipelines.ToDictionary(p => p.Id, p => p.Name);
         var mostFailing = jobs.Where(j => j.State != PipelineState.Skipped).GroupBy(j => (Pipeline: owner[j.ExecutionId], Job: $"{j.Stage}/{j.Name}"))
-            .Select(g => new JobFailures(pipelines.FirstOrDefault(p => p.Id == g.Key.Pipeline)?.Name ?? "", g.Key.Job, g.Count(j => IsFailure(j.State)), g.Count()))
+            .Select(g => new JobFailures(names.GetValueOrDefault(g.Key.Pipeline) ?? "", g.Key.Job, g.Count(j => IsFailure(j.State)), g.Count()))
             .Where(f => f.Failures > 0).OrderByDescending(f => f.Failures).ThenBy(f => f.Job).Take(10).ToList();
 
         return new(pipelines.Count, runs.Count(r => !PipelineService.IsFinished(r.State)), passed, failed,

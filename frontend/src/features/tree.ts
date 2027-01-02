@@ -17,7 +17,9 @@ export function buildTree(tests: TestCase[]): Node[] {
     const root = `${test.framework} (${test.target})`
     const suites = roots.get(root) ?? new Map<string, TestCase[]>()
     roots.set(root, suites)
-    suites.set(test.suite, [...(suites.get(test.suite) ?? []), test])
+    const list = suites.get(test.suite)
+    if (list) list.push(test)
+    else suites.set(test.suite, [test])
   }
   return [...roots].map(([root, suites]) => ({
     key: `group:${root}`,
